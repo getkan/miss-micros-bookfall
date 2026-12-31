@@ -281,8 +281,8 @@ includes the Discord owner. Discord-linked authorization to view the timeline
 is planned, not implemented.
 
 Fresh requests see bot and admin changes without an import or sync command.
-The bot's `reading.dnf` migration must be applied to PostgreSQL before deploying
-this version. Run `npm run migrate` to upgrade an existing local SQLite database.
+The bot owns the PostgreSQL `reading.dnf` migration. Run `npm run migrate` to add
+the field to an existing local SQLite database.
 Signed pagination cursors pin an immutable snapshot for up to 24 hours;
 expired revisions return 410 and the client restarts. The optional
 `npm run reading_events:refresh` warms the same public snapshot.
