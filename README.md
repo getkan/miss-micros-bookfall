@@ -274,11 +274,15 @@ including dense dates. Empty spans still advance until next_cursor is null.
 Each `reading` yields `<id>-start` and, when finished, `<id>-finish`. Both
 share a stable layout rank. `GET /reading_events/:id` returns `reading_event`.
 The public FINISH detail includes the optional review, rating and format.
+FINISH events expose `dnf` when the bot records a book as did not finish;
+these events have dashed outlines and their detail page says DID NOT FINISH.
 START details and paginated snapshots omit reviews; neither public endpoint
 includes the Discord owner. Discord-linked authorization to view the timeline
 is planned, not implemented.
 
 Fresh requests see bot and admin changes without an import or sync command.
+The bot owns the PostgreSQL `reading.dnf` migration. Run `npm run migrate` to add
+the field to an existing local SQLite database.
 Signed pagination cursors pin an immutable snapshot for up to 24 hours;
 expired revisions return 410 and the client restarts. The optional
 `npm run reading_events:refresh` warms the same public snapshot.

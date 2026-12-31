@@ -4,7 +4,7 @@ import { addDays, calendarBoundary, extendInitialGap, geometry, initialTimelineP
 import type { ReadingEvent, TimelinePage } from "../../src/client/api.ts";
 
 const event = (id: number, rank: number, type: ReadingEvent["type"] = "START"): ReadingEvent => ({
-  id: String(id), reading_id: String(id), type, date: "2026-01-01T00:00:00Z", start_rank: rank,
+  id: String(id), reading_id: String(id), type, date: "2026-01-01T00:00:00Z", start_rank: rank, dnf: false,
   title: `Book ${id}`, author: "Author", rating: null, format: null,
 });
 

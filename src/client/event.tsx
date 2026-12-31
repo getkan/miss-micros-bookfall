@@ -31,7 +31,8 @@ export function EventLabel({ event, x, y, width, height }: {
 }) {
   const day = event.date.slice(0, 10);
   const name = event.author ? `${event.title} by ${event.author}` : event.title;
-  const description = `${event.type === "START" ? "Started" : "Finished"} ${name}, ${day}`;
+  const isDnf = event.type === "FINISH" && event.dnf;
+  const description = `${event.type === "START" ? "Started" : isDnf ? "Did not finish" : "Finished"} ${name}, ${day}`;
   const content = <>
     <span className={`text-[9px] tracking-wide ${event.type === "START" ? "text-reading-started/90" : "text-reading-finished/90"}`}>{event.type === "START" ? "START" : "FINISHED"}</span>
     <span className="shrink-0 whitespace-nowrap text-[8px] tracking-tighter sm:text-[10px]">{day}</span>
@@ -40,7 +41,7 @@ export function EventLabel({ event, x, y, width, height }: {
   const style = { left: x, top: y, width, height };
   const title = `${day}: ${name}`;
   return event.type === "FINISH" ?
-    <Link to={`/timeline/${event.id}`} className={`${label} border-reading-finished/75 hover:border-offwhite hover:z-1`}
+    <Link to={`/timeline/${event.id}`} className={`${label} border-reading-finished/75 hover:border-offwhite hover:z-1 ${isDnf ? "border-dashed" : ""}`}
       style={style} data-event-id={event.id} title={title} aria-label={description}>{content}</Link> :
     <div role="group" className={`${label} border-reading-started/75`} style={style}
       data-event-id={event.id} title={title} aria-label={description}>{content}</div>;
@@ -50,7 +51,7 @@ const term = "text-highlight-light text-[10px] tracking-widest";
 
 export function EventDetails({ event }: { event: ReadingEventDetail }) {
   return <article className="panel p-6 sm:p-14">
-    <p className={eyebrow}>{event.type === "START" ? "STARTED" : "FINISHED"} / {event.date.slice(0, 10)}</p>
+    <p className={eyebrow}>{event.type === "START" ? "STARTED" : event.dnf ? "DID NOT FINISH" : "FINISHED"} / {event.date.slice(0, 10)}</p>
     <h1 className="mt-2 text-[clamp(42px,6vw,80px)] leading-tight font-bold tracking-tighter wrap-anywhere">{event.title}</h1>
     {event.author && <p className="text-highlight-light text-lg">by {event.author}</p>}
     <dl className="mt-10 flex flex-wrap gap-14">

@@ -21,6 +21,7 @@ export interface ReadingTable {
   rating: number | null;
   review: string | null;
   format: string | null;
+  dnf: Generated<boolean | number>;
 }
 
 export interface CacheEntriesTable {

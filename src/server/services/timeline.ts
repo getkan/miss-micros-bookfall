@@ -22,6 +22,7 @@ export interface ReadingEvent {
   author: string | null;
   rating: number | null;
   format: string | null;
+  dnf: boolean;
 }
 
 export interface Snapshot {
@@ -40,10 +41,10 @@ function formatDate(value: Date | string): string {
 }
 
 const readingFields = [
-  sql<string>`cast(id as text)`.as("reading_id"), "title", "author", "rating", "format", "started_at", "finished_at",
+  sql<string>`cast(id as text)`.as("reading_id"), "title", "author", "rating", "format", "started_at", "finished_at", "dnf",
 ] as const;
 
-type EventReading = Pick<Selectable<ReadingTable>, "title" | "author" | "rating" | "format" | "started_at" | "finished_at"> & {
+type EventReading = Pick<Selectable<ReadingTable>, "title" | "author" | "rating" | "format" | "started_at" | "finished_at" | "dnf"> & {
   reading_id: string;
 };
 
@@ -51,9 +52,9 @@ function projectReadingEvents(row: EventReading): ReadingEvent[] {
   const shared = { reading_id: row.reading_id, title: row.title, author: row.author,
     start_rank: Number((BigInt(row.reading_id) - 1n) % 12n) + 1 };
   const events: ReadingEvent[] = [{ ...shared, id: `${row.reading_id}-start`, type: "START",
-    date: formatDate(row.started_at), rating: null, format: null }];
+    date: formatDate(row.started_at), rating: null, format: null, dnf: false }];
   if (row.finished_at) events.push({ ...shared, id: `${row.reading_id}-finish`, type: "FINISH",
-    date: formatDate(row.finished_at), rating: row.rating, format: row.format });
+    date: formatDate(row.finished_at), rating: row.rating, format: row.format, dnf: Boolean(row.dnf) });
   return events;
 }
 

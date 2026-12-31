@@ -3,9 +3,12 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { Migrator } from "kysely/migration";
 import request from "supertest";
 import { createApp, frontendDirectoryFor } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
+import { createDatabase, migrate } from "../../src/server/db/index.js";
+import { createMigrations } from "../../src/server/db/migrations/index.js";
 import { createContext } from "./helpers.js";
 
 describe("health and routing", () => {
@@ -39,6 +42,32 @@ describe("health and routing", () => {
       expect((await api.get("/unknown")).body.error.code).toBe("not_found");
     } finally {
       await rm(directory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("SQLite migrations", () => {
+  it("adds DNF to existing readings without changing their completion status", async () => {
+    const database = createDatabase("sqlite::memory:");
+    try {
+      const initial = createMigrations("sqlite")["001_bookfall_support"]!;
+      const migrator = new Migrator({
+        db: database.db,
+        migrationTableName: "bookfall_migrations",
+        migrationLockTableName: "bookfall_migration_lock",
+        provider: { getMigrations: async () => ({ "001_bookfall_support": initial }) },
+      });
+      const result = await migrator.migrateToLatest();
+      if (result.error) throw result.error;
+      await database.db.insertInto("reading").values({
+        user_id: "123", title: "Existing", author: null, started_at: "2026-01-01",
+        finished_at: "2026-01-02", rating: null, review: null, format: null,
+      }).execute();
+      expect(await migrate(database)).toEqual(["002_reading_dnf"]);
+      expect((await database.db.selectFrom("reading").select("dnf").executeTakeFirstOrThrow()).dnf).toBe(0);
+      expect(await migrate(database)).toEqual([]);
+    } finally {
+      await database.db.destroy();
     }
   });
 });

@@ -176,10 +176,10 @@ HTTP 200 HTML responses.
 Validate this configuration against the current Vercel build and routing behavior
 before enabling production traffic. In particular:
 
-- Confirm the function can resolve this project's ESM `.js` imports of
-  TypeScript sources; give Vercel a compatible TypeScript configuration if
-  required. The repo currently has separate server/client tsconfigs, not a
-  root `tsconfig.json`.
+- The root `tsconfig.json` extends the server configuration so Vercel's function
+  compiler uses the same strict checking, ES2023 target, and NodeNext module
+  resolution as local checks. The client retains its separate configuration.
+  Confirm the hosted function resolves ESM `.js` imports of TypeScript sources.
 - Confirm the bundled `pg` and imported `better-sqlite3` dependency build/load
   correctly on Vercel's Linux Node.js runtime, even though production uses
   PostgreSQL. Do not ship SQLite files as persistent storage.
