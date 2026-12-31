@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { loadLocalSeeds } from "../../src/server/services/localSeeds.js";
 import { refreshTimeline } from "../../src/server/services/timeline.js";
-import { createContext, insertReading, type TestContext } from "./helpers.js";
+import { createContext, flag, insertReading, type TestContext } from "./helpers.js";
 
 let ctx: TestContext;
 
@@ -18,6 +18,19 @@ describe("timeline", () => {
     expect(after.body.reading_events[1]).toMatchObject({ id: `${id}-finish`, reading_id: id, start_rank: start.start_rank });
     expect(after.body.revision).not.toBe(before.body.revision);
     expect((await ctx.api.get("/reading_events")).body.revision).toBe(after.body.revision);
+  });
+
+  it("publishes DNF status on finish events and refreshes the revision when it changes", async () => {
+    const id = await insertReading(ctx, { started_at: "2026-01-01T00:00:00Z", finished_at: "2026-01-02T00:00:00Z" });
+    const before = await ctx.api.get("/reading_events");
+    expect(before.body.reading_events.map((event: { dnf: boolean }) => event.dnf)).toEqual([false, false]);
+    await ctx.database.db.updateTable("reading").set({ dnf: flag(ctx.database, true) }).where("id", "=", id).execute();
+    const after = await ctx.api.get("/reading_events");
+    expect(after.body.revision).not.toBe(before.body.revision);
+    expect(after.body.reading_events.map((event: { dnf: boolean }) => event.dnf)).toEqual([false, true]);
+    const detail = await ctx.api.get(`/reading_events/${id}-finish`);
+    expect(detail.body.reading_event.dnf).toBe(true);
+    expect((await ctx.api.get(`/reading_events/${id}-start`)).body.reading_event.dnf).toBe(false);
   });
   it("is empty when there are no events", async () => {
     const res = await ctx.api.get("/reading_events");

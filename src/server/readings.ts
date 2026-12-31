@@ -11,7 +11,7 @@ const fields = ["user_id", "title", "author", "started_at", "finished_at", "rati
 const columns = [
   sql<string>`cast(id as text)`.as("id"), "user_id", "title", "author",
   sql<string>`cast(started_at as text)`.as("started_at"),
-  sql<string | null>`cast(finished_at as text)`.as("finished_at"), "rating", "review", "format",
+  sql<string | null>`cast(finished_at as text)`.as("finished_at"), "rating", "review", "format", "dnf",
 ] as const;
 
 export function validReadingId(id: string) {
@@ -19,11 +19,11 @@ export function validReadingId(id: string) {
 }
 
 function version(row: Reading) {
-  return createHash("sha256").update(JSON.stringify([row.id, ...fields.map(key => row[key])])).digest("hex");
+  return createHash("sha256").update(JSON.stringify([row.id, ...fields.map(key => row[key]), Boolean(row.dnf)])).digest("hex");
 }
 
 function adminReading(row: Reading) {
-  return { ...row, started_at: toIso(row.started_at), finished_at: row.finished_at ? toIso(row.finished_at) : null, version: version(row) };
+  return { ...row, dnf: Boolean(row.dnf), started_at: toIso(row.started_at), finished_at: row.finished_at ? toIso(row.finished_at) : null, version: version(row) };
 }
 
 function notFound(): never { throw new ApiError("not_found", "Reading not found", 404); }
@@ -106,6 +106,7 @@ export async function changeReading(database: Database, id: string, expected: st
     }
     const data = parseChanges(action.body, false);
     validateDates(data.started_at ?? row.started_at, data.finished_at === undefined ? row.finished_at : data.finished_at);
-    return adminReading(await trx.updateTable("reading").set(data).where("id", "=", id).returning(columns).executeTakeFirstOrThrow());
+    const update = data.finished_at === null ? { ...data, dnf: sql<boolean | number>`false` } : data;
+    return adminReading(await trx.updateTable("reading").set(update).where("id", "=", id).returning(columns).executeTakeFirstOrThrow());
   });
 }

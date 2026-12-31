@@ -33,7 +33,7 @@ export async function migrate({ db, dialect }: Database): Promise<string[]> {
   let migrationTableSchema: string | undefined;
   if (dialect === "postgres") {
     // Fail before even creating migration bookkeeping in the wrong database.
-    await db.selectFrom("reading").select(["id", "user_id", "title", "author", "started_at", "finished_at", "rating", "review", "format"]).limit(0).execute();
+    await db.selectFrom("reading").select(["id", "user_id", "title", "author", "started_at", "finished_at", "rating", "review", "format", "dnf"]).limit(0).execute();
     const result = await sql<{ schema_name: string | null }>`select current_schema() as schema_name`.execute(db);
     if (!result.rows[0]?.schema_name) throw new Error("PostgreSQL has no current schema for Bookfall migrations");
     migrationTableSchema = result.rows[0].schema_name;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { sql } from "kysely";
-import { bearer, createContext, type TestContext } from "./helpers.js";
+import { bearer, createContext, flag, type TestContext } from "./helpers.js";
 
 let ctx: TestContext;
 beforeEach(async () => { ctx = await createContext(); });
@@ -34,6 +34,7 @@ describe("canonical reading CRUD", () => {
       id: expect.any(String), user_id: "123", title: "T", author: "A",
       started_at: "2026-01-01T00:00:00.000Z", finished_at: null,
     });
+
     const { id, version } = created.body.reading;
 
     const done = await ctx.api.patch(`/readings/${id}`).set(bearer(ctx.token)).set("If-Match", `"${version}"`).send({ reading: { finished_at: "2026-02-01T00:00:00Z" } });
@@ -47,6 +48,19 @@ describe("canonical reading CRUD", () => {
     await remove().set("If-Match", `"${done.body.reading.version}"`).expect(204);
     expect((await ctx.api.get(`/readings/${id}`).set(bearer(ctx.token))).status).toBe(404);
     expect((await ctx.api.get("/reading_events")).body.reading_events).toEqual([]);
+  });
+
+  it("detects bot DNF changes and clears DNF when a reading is reopened", async () => {
+    const created = await create({ user_id: "123", title: "T", started_at: "2026-01-01T00:00:00Z", finished_at: "2026-01-02T00:00:00Z" }).expect(201);
+    const { id, version } = created.body.reading;
+    await ctx.database.db.updateTable("reading").set({ dnf: flag(ctx.database, true) }).where("id", "=", id).execute();
+    await ctx.api.patch(`/readings/${id}`).set(bearer(ctx.token)).set("If-Match", `"${version}"`)
+      .send({ reading: { finished_at: null } }).expect(409);
+    const current = await ctx.api.get(`/readings/${id}`).set(bearer(ctx.token)).expect(200);
+    expect(current.body.reading.dnf).toBe(true);
+    const reopened = await ctx.api.patch(`/readings/${id}`).set(bearer(ctx.token))
+      .set("If-Match", `"${current.body.reading.version}"`).send({ reading: { finished_at: null } }).expect(200);
+    expect(reopened.body.reading.dnf).toBe(false);
   });
 
   it.each([

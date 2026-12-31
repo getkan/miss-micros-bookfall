@@ -8,6 +8,7 @@ export interface ReadingEvent {
   author: string | null;
   rating: number | null;
   format: string | null;
+  dnf: boolean;
 }
 
 export type ReadingEventDetail = ReadingEvent & { review?: string | null };

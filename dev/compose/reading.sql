@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS reading (
   finished_at TIMESTAMPTZ,
   rating SMALLINT CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),
   review TEXT CHECK (review IS NULL OR length(review) <= 1000),
-  format TEXT CHECK (format IS NULL OR length(format) BETWEEN 1 AND 50)
+  format TEXT CHECK (format IS NULL OR length(format) BETWEEN 1 AND 50),
+  dnf BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_open_book

@@ -8,7 +8,7 @@ import type { ReadingEvent } from "../../src/client/api.ts";
 const event: ReadingEvent = {
   id: "4-finish", reading_id: "4", type: "FINISH", date: "2026-03-01T00:00:00Z",
   start_rank: 1, title: "A book", author: "An author",
-  rating: 4, format: "Audiobook",
+  rating: 4, format: "Audiobook", dnf: false,
 };
 
 describe("timeline records", () => {
@@ -42,6 +42,17 @@ describe("timeline records", () => {
     expect(start).not.toContain("<a");
     expect(start).not.toContain("tabindex=");
     expect(finish).toContain('href="/timeline/4-finish"');
+  });
+
+  it("distinguishes DNF finishes without changing normal or start outlines", () => {
+    const label = (item: ReadingEvent) => renderToStaticMarkup(<MemoryRouter><EventLabel event={item} x={0} y={0} width={140} height={76} /></MemoryRouter>);
+    const dnf = { ...event, dnf: true };
+    expect(label(dnf)).toContain("border-dashed");
+    expect(label(dnf)).toContain('aria-label="Did not finish A book by An author, 2026-03-01"');
+    expect(label(event)).not.toContain("border-dashed");
+    expect(label({ ...dnf, type: "START" })).not.toContain("border-dashed");
+    expect(renderToStaticMarkup(<EventDetails event={dnf} />)).toContain("DID NOT FINISH / 2026-03-01");
+    expect(renderToStaticMarkup(<EventDetails event={event} />)).toContain("FINISHED / 2026-03-01");
   });
 
   it("gives the UTC date its own non-wrapping line in each timeline label", () => {

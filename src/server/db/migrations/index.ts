@@ -33,5 +33,12 @@ export function createMigrations(dialect: Dialect): Record<string, Migration> {
         await db.schema.createIndex("bookfall_cache_expiry").on("bookfall_cache_entries").column("expires_at").execute();
       },
     },
+    "002_reading_dnf": {
+      async up(db) {
+        if (!postgres) {
+          await sql`ALTER TABLE reading ADD COLUMN dnf INTEGER NOT NULL DEFAULT 0 CHECK(dnf IN (0, 1))`.execute(db);
+        }
+      },
+    },
   };
 }
